@@ -1,0 +1,20 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+    container_name: iotfog-web
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+      NEXT_PUBLIC_MQTT_URL: wss://emqx:8083/mqtt
+      NEXT_PUBLIC_GRAFANA_URL: http://grafana:3000
+    ports:
+      - "5173:5173"
+    networks:
+      - iot_fog_network_private
+
+
+networks:
+   iot_fog_network_private:
+    external: true

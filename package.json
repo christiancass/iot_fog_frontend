@@ -1,0 +1,27 @@
+{
+  "name": "iotfog-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 5173",
+    "build": "next build",
+    "start": "next start -p 5173"
+  },
+  "dependencies": {
+    "@refinedev/core": "^4.45.2",
+    "@refinedev/antd": "^5.18.0",
+    "antd": "^5.20.0",
+    "mqtt": "^5.10.1",
+    "axios": "^1.7.3",
+    "next": "^14.2.7",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tailwindcss": "^3.4.5",
+    "typescript": "^5.6.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.30",
+    "@types/react": "^18.3.1",
+    "@types/react-dom": "^18.3.1"
+  }
+}
