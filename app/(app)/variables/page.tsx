@@ -33,6 +33,13 @@ export default function VariablesPage() {
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
 
+  // Modal de confirmación para eliminar variable
+  const [confirm, setConfirm] = useState<{
+    open: boolean;
+    variableId?: string;
+    variableName?: string;
+  }>({ open: false });
+
   const loadDevices = async () => {
     setLoadingDevices(true);
     try {
@@ -97,12 +104,15 @@ export default function VariablesPage() {
         sampling_ms: sampling.trim(),
       };
       const res = await apiPostJson("/variables", body);
-      showToast("Variable creada", [
-        `device: ${body.device_id}`,
-        `variable_id: ${body.variable_id}`,
-        `variable: ${body.variable_name}`,
-        res?.topic ? `topic: ${res.topic}` : "",
-      ].filter(Boolean) as string[]);
+      showToast(
+        "Variable creada",
+        [
+          `device: ${body.device_id}`,
+          `variable_id: ${body.variable_id}`,
+          `variable: ${body.variable_name}`,
+          res?.topic ? `topic: ${res.topic}` : "",
+        ].filter(Boolean) as string[]
+      );
 
       setVarId("");
       setVarName("");
@@ -117,8 +127,24 @@ export default function VariablesPage() {
     }
   };
 
-  const onDelete = async (variableId: string, variableName: string) => {
+  // Abrir modal de confirmación
+  const askDeleteVariable = (variableId: string, variableName: string) => {
+    setConfirm({
+      open: true,
+      variableId,
+      variableName,
+    });
+  };
+
+  // Confirmar y ejecutar borrado
+  const onDeleteConfirmed = async () => {
+    if (!confirm.variableId) return;
+    const variableId = confirm.variableId;
+    const variableName = confirm.variableName ?? confirm.variableId;
+
     setDeleting(variableId);
+    setConfirm({ open: false }); // cerramos modal antes de llamar API
+
     try {
       await apiDelete(`/variables/${encodeURIComponent(variableId)}`);
       showToast("Variable eliminada", [variableName]);
@@ -277,7 +303,9 @@ export default function VariablesPage() {
                       <td className="py-2 px-3">{v.sampling_ms}</td>
                       <td className="py-2 px-3">
                         <button
-                          onClick={() => onDelete(v.variable_id, v.variable_name)}
+                          onClick={() =>
+                            askDeleteVariable(v.variable_id, v.variable_name)
+                          }
                           disabled={deleting === v.variable_id}
                           className="inline-flex items-center justify-center rounded-xl px-3 py-2 font-medium text-white bg-red-600 hover:bg-red-500 disabled:opacity-50"
                         >
@@ -292,6 +320,42 @@ export default function VariablesPage() {
           </div>
         </div>
       </div>
+
+      {/* Modal de confirmación para eliminar variable */}
+      {confirm.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          {/* backdrop */}
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setConfirm({ open: false })}
+          />
+          {/* modal */}
+          <div className="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
+            <h3 className="text-lg font-semibold">Eliminar variable</h3>
+            <p className="mt-2 text-sm text-gray-700">
+              ¿Seguro que deseas eliminar la variable{" "}
+              <span className="font-medium">
+                {confirm.variableName ?? confirm.variableId}
+              </span>
+              ?
+            </p>
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <button
+                onClick={() => setConfirm({ open: false })}
+                className="btn w-full bg-gray-100 hover:bg-gray-200 text-gray-800"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={onDeleteConfirmed}
+                className="btn w-full bg-red-600 hover:bg-red-500 text-white"
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

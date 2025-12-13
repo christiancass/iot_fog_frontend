@@ -53,6 +53,14 @@ export default function AlarmsPage() {
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
 
+  // Modal de confirmación para eliminar alarma
+  const [confirm, setConfirm] = useState<{
+    open: boolean;
+    ruleId?: string;
+    deviceId?: string;
+    variableId?: string;
+  }>({ open: false });
+
   // Carga de datos
   const loadDevices = async () => {
     setLoadingDevices(true);
@@ -180,11 +188,31 @@ export default function AlarmsPage() {
     }
   };
 
-  const onDelete = async (ruleId: string) => {
+  // Abrir modal de confirmación de borrado
+  const askDeleteAlarm = (ruleId: string, deviceId: string, variableId: string) => {
+    setConfirm({
+      open: true,
+      ruleId,
+      deviceId,
+      variableId,
+    });
+  };
+
+  // Confirmar y ejecutar borrado
+  const onDeleteConfirmed = async () => {
+    if (!confirm.ruleId) return;
+    const ruleId = confirm.ruleId;
+
     setDeleting(ruleId);
+    setConfirm({ open: false }); // cerramos el modal antes de llamar API
+
     try {
       await apiDelete(`/alarms/${encodeURIComponent(ruleId)}`);
-      showToast("Alarma eliminada", [ruleId]);
+      showToast("Alarma eliminada", [
+        `Regla: ${ruleId}`,
+        confirm.deviceId ? `Dispositivo: ${confirm.deviceId}` : "",
+        confirm.variableId ? `Variable: ${confirm.variableId}` : "",
+      ].filter(Boolean) as string[]);
       await loadAlarms();
     } catch (err: any) {
       showToast("Error eliminando alarma", [err?.message ?? String(err)]);
@@ -360,7 +388,9 @@ export default function AlarmsPage() {
                       </td>
                       <td className="py-2 px-3">
                         <button
-                          onClick={() => onDelete(a.rule_id)}
+                          onClick={() =>
+                            askDeleteAlarm(a.rule_id, a.device_id, a.variable_id)
+                          }
                           disabled={deleting === a.rule_id}
                           className="inline-flex items-center justify-center rounded-xl px-3 py-2 font-medium text-white bg-red-600 hover:bg-red-500 disabled:opacity-50"
                         >
@@ -375,6 +405,54 @@ export default function AlarmsPage() {
           </div>
         </div>
       </div>
+
+      {/* Modal de confirmación para eliminar alarma */}
+      {confirm.open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          {/* backdrop */}
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setConfirm({ open: false })}
+          />
+          {/* modal */}
+          <div className="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-lg border border-gray-200 p-6">
+            <h3 className="text-lg font-semibold">Eliminar alarma</h3>
+            <p className="mt-2 text-sm text-gray-700">
+              ¿Seguro que deseas eliminar la alarma
+              {" "}
+              <span className="font-mono">{confirm.ruleId}</span>
+              {confirm.deviceId || confirm.variableId ? (
+                <>
+                  {" "}
+                  para{" "}
+                  <span className="font-medium">
+                    {confirm.deviceId && `device ${confirm.deviceId}`}
+                    {confirm.deviceId && confirm.variableId && " / "}
+                    {confirm.variableId && `variable ${confirm.variableId}`}
+                  </span>
+                  ?
+                </>
+              ) : (
+                "?"
+              )}
+            </p>
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <button
+                onClick={() => setConfirm({ open: false })}
+                className="btn w-full bg-gray-100 hover:bg-gray-200 text-gray-800"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={onDeleteConfirmed}
+                className="btn w-full bg-red-600 hover:bg-red-500 text-white"
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

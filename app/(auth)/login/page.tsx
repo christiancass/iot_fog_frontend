@@ -23,7 +23,7 @@ export default function LoginPage() {
         { username: form.username, password: form.password }
       );
       setToken(data.access_token);
-      router.push("/diagnostics");
+      router.push("/devices");
     } catch (error: any) {
       setErr(`Error de autenticación (${error?.message ?? "desconocido"})`);
     } finally {

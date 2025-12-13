@@ -33,7 +33,6 @@ export default function Sidebar() {
   ];
 
   const privateItems: Item[] = [
-    { label: "Diagnósticos", href: "/diagnostics" },
     { label: "Dispositivos", href: "/devices" },
     { label: "Variables", href: "/variables" },
     { label: "Alarmas", href: "/alarms" },
